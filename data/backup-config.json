@@ -1,0 +1,8 @@
+{
+	"backupPath": "",
+	"autoBackup": false,
+	"backupInterval": "daily",
+	"maxBackups": 10,
+	"lastBackupTime": null,
+	"nextBackupTime": null
+}

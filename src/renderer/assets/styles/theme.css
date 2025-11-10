@@ -1,0 +1,350 @@
+/* 主题 CSS 变量定义 */
+
+:root {
+  /* Element Plus 主题变量 */
+  --el-color-primary: #409EFF;
+  --el-color-primary-light-3: #79bbff;
+  --el-color-primary-light-5: #a0cfff;
+  --el-color-primary-light-7: #c6e2ff;
+  --el-color-primary-light-8: #d9ecff;
+  --el-color-primary-light-9: #ecf5ff;
+  --el-color-primary-dark-2: #337ecc;
+
+  --el-color-success: #67c23a;
+  --el-color-warning: #e6a23c;
+  --el-color-danger: #f56c6c;
+  --el-color-error: #f56c6c;
+  --el-color-info: #909399;
+
+  --el-bg-color: #ffffff;
+  --el-bg-color-page: #f2f3f5;
+  --el-bg-color-overlay: #ffffff;
+
+  --el-text-color-primary: #303133;
+  --el-text-color-regular: #606266;
+  --el-text-color-secondary: #909399;
+  --el-text-color-placeholder: #a8abb2;
+  --el-text-color-disabled: #c0c4cc;
+
+  --el-border-color: #dcdfe6;
+  --el-border-color-light: #e4e7ed;
+  --el-border-color-lighter: #ebeef5;
+  --el-border-color-extra-light: #f2f6fc;
+  --el-border-color-dark: #dcdfe6;
+  --el-border-color-darker: #cdd0d6;
+
+  --el-fill-color: #f0f2f5;
+  --el-fill-color-light: #f5f7fa;
+  --el-fill-color-lighter: #fafafa;
+  --el-fill-color-extra-light: #fafcff;
+  --el-fill-color-dark: #ebedf0;
+  --el-fill-color-darker: '#e6e8eb';
+  --el-fill-color-blank: #ffffff;
+
+  --el-box-shadow: 0px 12px 32px 4px rgba(0, 0, 0, .04), 0px 8px 20px rgba(0, 0, 0, .08);
+  --el-box-shadow-light: 0px 0px 12px rgba(0, 0, 0, .12);
+  --el-box-shadow-lighter: 0px 0px 6px rgba(0, 0, 0, .04);
+  --el-box-shadow-dark: 0px 16px 48px 16px rgba(0, 0, 0, .08), 0px 12px 32px rgba(0, 0, 0, .12), 0px 8px 16px -8px rgba(0, 0, 0, .16);
+
+  /* 自定义主题变量 */
+  --theme-primary: #409EFF;
+  --theme-secondary: #79bbff;
+  --theme-accent: #337ecc;
+  --theme-background: #ffffff;
+  --theme-surface: #f5f7fa;
+  --theme-card: #ffffff;
+  --theme-text: #303133;
+  --theme-text-secondary: #909399;
+  --theme-text-disabled: #c0c4cc;
+  --theme-success: #67c23a;
+  --theme-warning: #e6a23c;
+  --theme-error: #f56c6c;
+  --theme-info: #909399;
+
+  /* 布局变量 */
+  --theme-border-radius-small: 2px;
+  --theme-border-radius-medium: 4px;
+  --theme-border-radius-large: 8px;
+  --theme-padding: 16px;
+  --theme-margin: 16px;
+  --theme-spacing: 8px;
+  --theme-font-size: 14px;
+  --theme-line-height: 1.5;
+
+  /* 应用特定变量 */
+  --app-header-height: 60px;
+  --app-sidebar-width: 220px;
+  --app-sidebar-collapsed-width: 64px;
+  --app-footer-height: 40px;
+
+  /* 动画变量 */
+  --theme-transition-duration: 0.3s;
+  --theme-transition-timing: ease-in-out;
+
+  /* 阴影级别 */
+  --theme-shadow-none: none;
+  --theme-shadow-light: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+  --theme-shadow-medium: 0 3px 6px rgba(0, 0, 0, 0.16), 0 3px 6px rgba(0, 0, 0, 0.23);
+  --theme-shadow-heavy: 0 10px 20px rgba(0, 0, 0, 0.19), 0 6px 6px rgba(0, 0, 0, 0.23);
+
+  /* Z-index 层级 */
+  --theme-z-dropdown: 1000;
+  --theme-z-sticky: 1020;
+  --theme-z-fixed: 1030;
+  --theme-z-modal-backdrop: 1040;
+  --theme-z-modal: 1050;
+  --theme-z-popover: 1060;
+  --theme-z-tooltip: 1070;
+}
+
+/* 深色主题 */
+[data-theme="dark"] {
+  --el-color-primary: #409EFF;
+  --el-color-primary-light-3: #79bbff;
+  --el-color-primary-light-5: #a0cfff;
+  --el-color-primary-light-7: #c6e2ff;
+  --el-color-primary-light-8: #d9ecff;
+  --el-color-primary-light-9: #ecf5ff;
+  --el-color-primary-dark-2: #337ecc;
+
+  --el-bg-color: #1a1a1a;
+  --el-bg-color-page: #0a0a0a;
+  --el-bg-color-overlay: #2a2a2a;
+
+  --el-text-color-primary: #ffffff;
+  --el-text-color-regular: #e0e0e0;
+  --el-text-color-secondary: #b0b0b0;
+  --el-text-color-placeholder: #808080;
+  --el-text-color-disabled: #606060;
+
+  --el-border-color: #404040;
+  --el-border-color-light: #505050;
+  --el-border-color-lighter: #606060;
+  --el-border-color-extra-light: #707070;
+  --el-border-color-dark: #303030;
+  --el-border-color-darker: #202020;
+
+  --el-fill-color: #2a2a2a;
+  --el-fill-color-light: #333333;
+  --el-fill-color-lighter: #3a3a3a;
+  --el-fill-color-extra-light: #404040;
+  --el-fill-color-dark: #1f1f1f;
+  --el-fill-color-darker: #1a1a1a;
+
+  /* 自定义深色主题变量 */
+  --theme-primary: #409EFF;
+  --theme-secondary: #79bbff;
+  --theme-accent: #337ecc;
+  --theme-background: #1a1a1a;
+  --theme-surface: #2a2a2a;
+  --theme-card: #333333;
+  --theme-text: #ffffff;
+  --theme-text-secondary: #cccccc;
+  --theme-text-disabled: #666666;
+  --theme-success: #67c23a;
+  --theme-warning: #e6a23c;
+  --theme-error: #f56c6c;
+  --theme-info: #909399;
+}
+
+/* 主题类名支持 */
+.theme-light {
+  /* 继承根主题变量 */
+}
+
+.theme-dark {
+  /* 应用深色主题变量 */
+  --el-bg-color: #1a1a1a;
+  --el-bg-color-page: #0a0a0a;
+  --el-bg-color-overlay: #2a2a2a;
+  --el-text-color-primary: #ffffff;
+  --el-text-color-regular: #e0e0e0;
+  --el-text-color-secondary: #b0b0b0;
+  --theme-background: #1a1a1a;
+  --theme-surface: #2a2a2a;
+  --theme-card: #333333;
+  --theme-text: #ffffff;
+  --theme-text-secondary: #cccccc;
+}
+
+/* 蓝色主题 */
+.theme-blue {
+  --el-color-primary: #1890ff;
+  --el-color-primary-light-3: #40a9ff;
+  --el-color-primary-light-5: #69c0ff;
+  --el-color-primary-light-7: #91d5ff;
+  --el-color-primary-light-8: #b5e2ff;
+  --el-color-primary-light-9: #d6f1ff;
+  --el-color-primary-dark-2: #096dd9;
+
+  --theme-primary: #1890ff;
+  --theme-secondary: #40a9ff;
+  --theme-accent: #096dd9;
+  --theme-surface: #f0f5ff;
+}
+
+/* 绿色主题 */
+.theme-green {
+  --el-color-primary: #52c41a;
+  --el-color-primary-light-3: #73d13d;
+  --el-color-primary-light-5: #95de64;
+  --el-color-primary-light-7: #b7eb8f;
+  --el-color-primary-light-8: '#d3f261';
+  --el-color-primary-light-9: #f6ffed;
+  --el-color-primary-dark-2: #389e0d;
+
+  --theme-primary: #52c41a;
+  --theme-secondary: #73d13d;
+  --theme-accent: #389e0d;
+  --theme-success: #52c41a;
+}
+
+/* 紫色主题 */
+.theme-purple {
+  --el-color-primary: #722ed1;
+  --el-color-primary-light-3: #9254de;
+  --el-color-primary-light-5: #b37feb;
+  --el-color-primary-light-7: #d3adf7;
+  --el-color-primary-light-8: '#e6d7ff';
+  --el-color-primary-light-9: #f9f0ff;
+  --el-color-primary-dark-2: #531dab;
+
+  --theme-primary: #722ed1;
+  --theme-secondary: #9254de;
+  --theme-accent: #531dab;
+  --theme-surface: #f9f0ff;
+}
+
+/* 橙色主题 */
+.theme-orange {
+  --el-color-primary: #fa8c16;
+  --el-color-primary-light-3: '#ffa940';
+  --el-color-primary-light-5: '#ffbb96';
+  --el-color-primary-light-7: #ffd591;
+  --el-color-primary-light-8: #ffe7ba;
+  --el-color-primary-light-9: #fff7e6;
+  --el-color-primary-dark-2: #d46b08;
+
+  --theme-primary: #fa8c16;
+  --theme-secondary: '#ffa940';
+  --theme-accent: #d46b08;
+  --theme-warning: #fa8c16;
+  --theme-surface: #fff7e6;
+}
+
+/* 全局主题过渡动画 */
+* {
+  transition: background-color var(--theme-transition-duration) var(--theme-transition-timing),
+              border-color var(--theme-transition-duration) var(--theme-transition-timing),
+              color var(--theme-transition-duration) var(--theme-transition-timing),
+              box-shadow var(--theme-transition-duration) var(--theme-transition-timing);
+}
+
+/* 主题切换动画 */
+.theme-transition {
+  transition: all var(--theme-transition-duration) var(--theme-transition-timing) !important;
+}
+
+/* 应用布局样式 */
+.app-container {
+  background-color: var(--theme-background);
+  color: var(--theme-text);
+  min-height: 100vh;
+}
+
+.app-header {
+  background-color: var(--theme-card);
+  border-bottom: 1px solid var(--el-border-color-light);
+  height: var(--app-header-height);
+}
+
+.app-sidebar {
+  background-color: var(--theme-card);
+  border-right: 1px solid var(--el-border-color-light);
+  width: var(--app-sidebar-width);
+}
+
+.app-content {
+  background-color: var(--theme-background);
+  padding: var(--theme-padding);
+}
+
+.app-footer {
+  background-color: var(--theme-card);
+  border-top: 1px solid var(--el-border-color-light);
+  height: var(--app-footer-height);
+}
+
+/* 组件主题样式 */
+.card {
+  background-color: var(--theme-card);
+  border: 1px solid var(--el-border-color-light);
+  border-radius: var(--theme-border-radius-medium);
+  box-shadow: var(--theme-shadow-light);
+}
+
+.card-hover:hover {
+  box-shadow: var(--theme-shadow-medium);
+}
+
+.btn-primary {
+  background-color: var(--theme-primary);
+  border-color: var(--theme-primary);
+  color: white;
+}
+
+.btn-primary:hover {
+  background-color: var(--theme-secondary);
+  border-color: var(--theme-secondary);
+}
+
+.text-primary {
+  color: var(--theme-primary);
+}
+
+.text-secondary {
+  color: var(--theme-text-secondary);
+}
+
+.text-success {
+  color: var(--theme-success);
+}
+
+.text-warning {
+  color: var(--theme-warning);
+}
+
+.text-error {
+  color: var(--theme-error);
+}
+
+.bg-primary {
+  background-color: var(--theme-primary);
+}
+
+.bg-surface {
+  background-color: var(--theme-surface);
+}
+
+.bg-card {
+  background-color: var(--theme-card);
+}
+
+/* 响应式主题变量 */
+@media (max-width: 768px) {
+  :root {
+    --theme-padding: 12px;
+    --theme-margin: 12px;
+    --theme-spacing: 6px;
+    --theme-font-size: 13px;
+  }
+}
+
+@media (max-width: 480px) {
+  :root {
+    --theme-padding: 8px;
+    --theme-margin: 8px;
+    --theme-spacing: 4px;
+    --theme-font-size: 12px;
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "pdd-tool-app",
+  "private": true,
+  "author": "developer",
+  "version": "1.0.0",
+  "description": "拼多多工具箱",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "node dev-start-simple.js",
+    "build": "electron-vite build && node fix-build.js",
+    "preview": "electron-vite preview",
+    "start": "node start-fixed.js",
+    "start-prod": "node start-prod.js",
+    "dev-temp": "npm run build && electron out/main/index.js"
+  },
+  "dependencies": {
+    "ant-design-vue": "4.2.6",
+    "axios": "^1.7.7",
+    "chalk": "^5.4.1",
+    "dotenv": "^17.2.3",
+    "echarts": "^6.0.0",
+    "electron-store": "^8.1.0",
+    "electron-updater": "^6.3.9",
+    "element-plus": "^2.9.6",
+    "express": "^4.21.2",
+    "fs-extra": "^11.1.1",
+    "iconv-lite": "^0.7.0",
+    "moment": "^2.30.1",
+    "nedb": "^1.8.0",
+    "node-xlsx": "^0.24.0",
+    "pinia": "^2.2.5",
+    "pinia-plugin-persistedstate": "^3.2.0",
+    "qrcode": "^1.5.4",
+    "qs": "^6.13.0",
+    "uuid": "^9.0.1",
+    "vue": "^3.5.12",
+    "vue-echarts": "^8.0.1",
+    "vue-router": "^4.4.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^4.5.2",
+    "electron": "^28.3.3",
+    "electron-builder": "^24.9.1",
+    "electron-vite": "^2.0.0",
+    "sass-embedded": "^1.93.3",
+    "vite": "^5.0.8"
+  }
+}

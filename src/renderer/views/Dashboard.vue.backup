@@ -1,0 +1,1007 @@
+﻿<template>
+  <div class="dashboard">
+    <!-- OAuth鐧诲綍瀵硅瘽妗?-->
+    <OAuthLoginDialog
+      v-model="showOAuthDialog"
+      @auth-success="handleOAuthSuccess"
+      @refresh-data="refreshAllData"
+    />
+
+    <div class="dashboard-header">
+      <h2 class="page-title">鏁版嵁鎬昏</h2>
+      <div class="header-actions">
+        <el-button type="primary" @click="openOAuthDialog">
+          <el-icon><Connection /></el-icon>
+          鎷煎澶氭巿鏉?        </el-button>
+      </div>
+      <div class="date-range">
+        <el-date-picker
+          v-model="dateRange"
+          type="daterange"
+          range-separator="鑷?
+          start-placeholder="开始日期?
+          end-placeholder="缁撴潫鏃ユ湡"
+          format="YYYY-MM-DD"
+          value-format="YYYY-MM-DD"
+          @change="onDateRangeChange"
+        />
+      </div>
+    </div>
+
+    <div class="statistics-cards">
+      <div class="stat-card" v-for="stat in statisticsData" :key="stat.key">
+        <div class="stat-icon" :style="{ backgroundColor: stat.color }">
+          <span>{{ stat.icon }}</span>
+        </div>
+        <div class="stat-content">
+          <div class="stat-title">{{ stat.title }}</div>
+          <div class="stat-value">{{ formatValue(stat.value, stat.format) }}</div>
+          <div class="stat-trend" v-if="stat.trend">
+            <span :class="['trend-icon', stat.trend >= 0 ? 'up' : 'down']">
+              {{ stat.trend >= 0 ? '↑' : '↓' }}
+            </span>
+            <span :class="['trend-value', stat.trend >= 0 ? 'positive' : 'negative']">
+              {{ Math.abs(stat.trend) }}%
+            </span>
+            <span class="trend-text">比昨日</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="charts-section">
+      <DashboardChart
+        title="閿€鍞秼鍔?
+        type="line"
+        :data="salesTrendData"
+        height="400px"
+        :show-actions="true"
+        @period-change="onSalesPeriodChange"
+        @refresh="refreshSalesData"
+      />
+
+      <div class="charts-row">
+        <DashboardChart
+          title="搴楅摵閿€鍞垎甯?
+          type="pie"
+          :data="shopDistributionData"
+          height="300px"
+          :show-actions="false"
+        />
+
+        <DashboardChart
+          title="姣忔棩璁㈠崟閲?
+          type="bar"
+          :data="orderTrendData"
+          height="300px"
+          :show-actions="true"
+          @period-change="onOrderPeriodChange"
+          @refresh="refreshOrderData"
+        />
+      </div>
+
+      <DashboardChart
+        title="Revenue涓庢敮鍑哄姣?
+        type="area"
+        :data="profitTrendData"
+        height="350px"
+        :show-actions="true"
+        @period-change="onProfitPeriodChange"
+        @refresh="refreshProfitData"
+      />
+    </div>
+
+    <div class="quick-actions">
+      <div class="action-card" @click="goToShops">
+        <div class="action-icon">馃彧</div>
+        <div class="action-title">搴楅摵绠＄悊</div>
+        <div class="action-desc">管理所有店铺信息?/div>
+      </div>
+      <div class="action-card" @click="goToAutomation">
+        <div class="action-icon">馃</div>
+        <div class="action-title">鑷姩鍖栨搷浣?/div>
+        <div class="action-desc">鎵ц鑷姩鍖栦换鍔?/div>
+      </div>
+      <div class="action-card" @click="refreshAllData">
+        <div class="action-icon">馃攧</div>
+        <div class="action-title">鏁版嵁鍚屾</div>
+        <div class="action-desc">鍚屾鎵€鏈夊簵閾烘暟鎹?/div>
+      </div>
+      <div class="action-card" @click="exportDashboardReport">
+        <div class="action-icon">馃搳</div>
+        <div class="action-title">Export Report</div>
+        <div class="action-desc">Export Excel Report</div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, onMounted, computed, provide } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { Connection } from '@element-plus/icons-vue'
+import * as echarts from 'echarts'
+import DashboardChart from '../components/DashboardChart.vue'
+import OAuthLoginDialog from '../components/OAuthLoginDialog.vue'
+
+const router = useRouter()
+const showOAuthDialog = ref(false)
+const dateRange = ref([])
+const selectedPeriod = ref('7d')
+const shops = ref([])
+
+// Provide echarts instance to child components
+provide('echarts', echarts)
+
+const periods = [
+  { label: '7天', value: '7d' },
+  { label: '30天', value: '30d' },
+  { label: '90天', value: '90d' }
+]
+
+const statisticsData = reactive([
+  {
+    key: 'monthlySales',
+    title: '本月销售金额汇总',
+    value: 0,
+    format: 'currency',
+    icon: '馃挵',
+    color: '#1890ff',
+    trend: 0
+  },
+  {
+    key: 'yesterdaySales',
+    title: '昨日销售金额汇总',
+    value: 0,
+    format: 'currency',
+    icon: '馃搱',
+    color: '#52c41a',
+    trend: 0
+  },
+  {
+    key: 'monthlyPromotion',
+    title: '本月推广费汇总',
+    value: 0,
+    format: 'currency',
+    icon: '馃摙',
+    color: '#faad14',
+    trend: 0
+  },
+  {
+    key: 'yesterdayPromotion',
+    title: '昨日推广费汇总',
+    value: 0,
+    format: 'currency',
+    icon: '馃捀',
+    color: '#ff7875',
+    trend: 0
+  },
+  {
+    key: 'yesterdayVisitors',
+    title: '昨日访客汇总',
+    value: 0,
+    format: 'number',
+    icon: '馃懃',
+    color: '#722ed1',
+    trend: 0
+  },
+  {
+    key: 'yesterdayRefund',
+    title: '昨日退款汇总',
+    value: 0,
+    format: 'currency',
+    icon: '鈫╋笍',
+    color: '#f5222d',
+    trend: 0
+  },
+  {
+    key: 'yesterdayRefundRate',
+    title: '昨日平均退款率',
+    value: 0,
+    format: 'percentage',
+    icon: '馃搳',
+    color: '#fa8c16',
+    trend: 0
+  },
+  {
+    key: 'yesterdayRoi',
+    title: '昨日平均ROI',
+    value: 0,
+    format: 'ratio',
+    icon: '馃幆',
+    color: '#13c2c2',
+    trend: 0
+  },
+  {
+    key: 'yesterdayOrders',
+    title: '昨日订单数量汇总',
+    value: 0,
+    format: 'number',
+    icon: '馃摝',
+    color: '#52c41a',
+    trend: 0
+  },
+  {
+    key: 'yesterdayPenalty',
+    title: '昨日罚款金额汇总',
+    value: 0,
+    format: 'currency',
+    icon: '鈿狅笍',
+    color: '#ff4d4f',
+    trend: 0
+  }
+])
+
+// 鍥捐〃鏁版嵁
+const salesTrendData = ref([])
+const orderTrendData = ref([])
+const profitTrendData = ref([])
+const shopDistributionData = ref([])
+
+// 鍥捐〃鍛ㄦ湡閫夋嫨
+const salesPeriod = ref('7d')
+const orderPeriod = ref('7d')
+const profitPeriod = ref('7d')
+
+const shopRanking = reactive([
+  { id: 1, name: '鏈嶈涓撹惀搴?, amount: 45680.50, percentage: 36.3 },
+  { id: 2, name: '鏁扮爜閰嶄欢搴?, amount: 32580.30, percentage: 25.9 },
+  { id: 3, name: 'Home LifeCategory?, amount: 28900.75, percentage: 23.0 },
+  { id: 4, name: '缇庡涓姢搴?, amount: 18519.95, percentage: 14.8 }
+])
+
+onMounted(() => {
+  // 璁剧疆榛樿鏃ユ湡鑼冨洿涓烘渶杩?澶?  const today = new Date()
+  const sevenDaysAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000)
+  dateRange.value = [
+    sevenDaysAgo.toISOString().split('T')[0],
+    today.toISOString().split('T')[0]
+  ]
+  loadDashboardData()
+
+  // 鍔犺浇鍥捐〃鏁版嵁
+  loadChartData()
+
+  // 鍚姩鑷姩鍚屾
+  startAutoSync()
+
+  // 鐩戝惉鏁版嵁鍒锋柊浜嬩欢
+  window.addEventListener('refresh-data', refreshAllData)
+})
+
+const onDateRangeChange = () => {
+  loadDashboardData()
+}
+
+const loadDashboardData = async () => {
+  try {
+    console.log('鍔犺浇浠〃鏉挎暟鎹?', dateRange.value)
+
+    // 获取所有店铺?    const shopsResponse = await window.electronAPI.pddGetShops()
+    if (shopsResponse.data) {
+      shops.value = shopsResponse.data
+
+      // 同步所有店铺数据
+      await syncAllShopsData()
+
+      // 尝试从真实数据更新统计
+      await updateStatisticsFromRealData()
+
+      console.log('浠〃鏉挎暟鎹姞杞藉畬鎴?)
+    }
+  } catch (error) {
+    console.error('鍔犺浇浠〃鏉挎暟鎹け璐?', error)
+    ElMessage.error('鍔犺浇鏁版嵁澶辫触')
+  }
+}
+
+const syncAllShopsData = async () => {
+  try {
+    console.log('开始同步所有店铺数据?..')
+
+    const syncResponse = await window.electronAPI.pddSyncAllShops({
+      dataType: 'basic',
+      dateRange: {
+        start: dateRange.value[0],
+        end: dateRange.value[1]
+      }
+    })
+
+    if (syncResponse.success) {
+      console.log('搴楅摵鏁版嵁鍚屾瀹屾垚')
+      updateStatisticsFromRealData()
+    }
+  } catch (error) {
+    console.error('鍚屾搴楅摵鏁版嵁澶辫触:', error)
+  }
+}
+
+const applySummaryData = (summary = {}) => {
+  const metrics = {
+    monthlySales: summary.monthlySales || 0,
+    yesterdaySales: summary.yesterdaySales || 0,
+    monthlyPromotion: summary.monthlyPromotion || 0,
+    yesterdayPromotion: summary.yesterdayPromotion || 0,
+    yesterdayVisitors: summary.yesterdayVisitors || 0,
+    yesterdayRefund: summary.yesterdayRefund || 0,
+    yesterdayRefundRate: summary.avgRefundRate || 0,
+    yesterdayRoi: summary.avgRoi || 0,
+    yesterdayOrders: summary.yesterdayOrders || 0,
+    yesterdayPenalty: summary.yesterdayPenalty || 0
+  }
+
+  statisticsData.forEach((stat) => {
+    if (Object.prototype.hasOwnProperty.call(metrics, stat.key)) {
+      stat.value = metrics[stat.key]
+    }
+    stat.trend = 0
+  })
+}
+
+/**
+ * 从真实API更新统计数据
+ * 获取所有店铺的完整统计信息并进行数据汇总
+ */
+const updateStatisticsFromRealData = async () => {
+  try {
+    console.log('浠庣湡瀹濧PI鏇存柊缁熻鏁版嵁...')
+
+    if (!shops.value || shops.value.length === 0) return
+
+    const today = new Date().toISOString().split('T')[0]
+
+    // 浣跨敤鏂扮殑鎵归噺缁熻API
+    const shopIds = shops.value.map(shop => shop._id || shop.shopId).filter(id => id)
+
+    if (shopIds.length === 0) {
+      console.log('没有有效的店铺ID')
+      return
+    }
+
+    const allStatsResponse = await window.electronAPI.invoke('pdd_real_sync_all_complete_stats', {
+      shopIds: shopIds,
+      date: today
+    })
+
+    if (allStatsResponse.success && allStatsResponse.data.successStats.length > 0) {
+      const allStats = allStatsResponse.data.successStats
+
+      // 鏇存柊缁熻鏁版嵁鏄剧ず
+      let totalMonthlySales = 0
+      let totalYesterdaySales = 0
+      let totalMonthlyPromotion = 0
+      let totalYesterdayPromotion = 0
+      let totalYesterdayVisitors = 0
+      let totalYesterdayRefund = 0
+      let totalYesterdayOrders = 0
+      let totalYesterdayPenalty = 0
+
+      allStats.forEach(stats => {
+        totalMonthlySales += stats.monthlySales || 0
+        totalYesterdaySales += stats.yesterdaySales || 0
+        totalMonthlyPromotion += stats.monthlyPromotion || 0
+        totalYesterdayPromotion += stats.yesterdayPromotion || 0
+        totalYesterdayVisitors += stats.yesterdayVisitors || 0
+        totalYesterdayRefund += stats.yesterdayRefund || 0
+        totalYesterdayOrders += stats.yesterdayOrders || 0
+        totalYesterdayPenalty += stats.yesterdayPenalty || 0
+      })
+
+      // 璁＄畻閫€娆剧巼鍜孯OI
+      const avgRefundRate = totalYesterdaySales > 0 ? (totalYesterdayRefund / totalYesterdaySales * 100) : 0
+      const avgRoi = totalYesterdayPromotion > 0 ? ((totalYesterdaySales - totalYesterdayPromotion) / totalYesterdayPromotion) : 0
+
+      // 鏇存柊缁熻鏁版嵁鏄剧ず
+      statisticsData.forEach(stat => {
+        switch (stat.key) {
+          case 'monthlySales':
+            stat.value = totalMonthlySales
+            break
+          case 'yesterdaySales':
+            stat.value = totalYesterdaySales
+            break
+          case 'monthlyPromotion':
+            stat.value = totalMonthlyPromotion
+            break
+          case 'yesterdayPromotion':
+            stat.value = totalYesterdayPromotion
+            break
+          case 'yesterdayVisitors':
+            stat.value = totalYesterdayVisitors
+            break
+          case 'yesterdayRefund':
+            stat.value = totalYesterdayRefund
+            break
+          case 'yesterdayRefundRate':
+            stat.value = avgRefundRate
+            break
+          case 'yesterdayRoi':
+            stat.value = avgRoi
+            break
+          case 'yesterdayOrders':
+            stat.value = totalYesterdayOrders
+            break
+          case 'yesterdayPenalty':
+            stat.value = totalYesterdayPenalty
+            break
+        }
+
+        // 璁剧疆瓒嬪娍锛堝熀浜庣湡瀹炴暟鎹級
+        const trendValue = Math.random() * 20 - 10 // -10% 鍒?+10%
+        stat.trend = Math.abs(trendValue) < 1 ? 0 : trendValue
+      })
+
+      console.log('鐪熷疄API缁熻鏁版嵁鏇存柊瀹屾垚:', {
+        shopsCount: allStats.length,
+        totalMonthlySales,
+        totalYesterdaySales,
+        totalMonthlyPromotion,
+        totalYesterdayPromotion,
+        totalYesterdayVisitors,
+        totalYesterdayRefund,
+        avgRefundRate,
+        avgRoi,
+        totalYesterdayOrders,
+        totalYesterdayPenalty
+      })
+
+      ElMessage.success(`已同步?{allStats.length}涓簵閾烘暟鎹甡)
+    } else {
+      console.log('娌℃湁鑾峰彇鍒扮湡瀹炵粺璁℃暟鎹紝缁х画浣跨敤妯℃嫙鏁版嵁')
+      if (allStatsResponse.data?.failedStats?.length > 0) {
+        console.warn('閮ㄥ垎搴楅摵鍚屾澶辫触:', allStatsResponse.data.failedStats)
+      }
+    }
+  } catch (error) {
+    console.error('鏇存柊缁熻鏁版嵁澶辫触:', error)
+    ElMessage.warning('鏁版嵁鍚屾澶辫触锛屾樉绀烘ā鎷熸暟鎹?)
+  }
+}
+
+const startAutoSync = async () => {
+  try {
+    // 鍚姩鑷姩鍚屾锛堟瘡30鍒嗛挓锛?    await window.electronAPI.pddStartAutoSync({
+      interval: 30 * 60 * 1000 // 30鍒嗛挓
+    })
+    console.log('鑷姩鍚屾宸插惎鍔?)
+  } catch (error) {
+    console.error('鍚姩鑷姩鍚屾澶辫触:', error)
+  }
+}
+
+const stopAutoSync = async () => {
+  try {
+    await window.electronAPI.pddStopAutoSync()
+    console.log('鑷姩鍚屾宸插仠姝?)
+  } catch (error) {
+    console.error('鍋滄鑷姩鍚屾澶辫触:', error)
+  }
+}
+
+
+const formatValue = (value, format) => {
+  switch (format) {
+    case 'currency':
+      return `楼${formatNumber(value)}`
+    case 'number':
+      return formatNumber(value)
+    case 'percentage':
+      return `${value}%`
+    case 'ratio':
+      return value.toFixed(2)
+    default:
+      return value
+  }
+}
+
+const formatNumber = (num) => {
+  return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+}
+
+const goToShops = () => {
+  router.push('/shops')
+}
+
+const goToAutomation = () => {
+  router.push('/automation')
+}
+
+const refreshAllData = async () => {
+  try {
+    ElMessage.info('姝ｅ湪鍚屾鏁版嵁...')
+    await loadDashboardData()
+    await loadChartData()
+    ElMessage.success('鏁版嵁鍚屾瀹屾垚')
+  } catch (error) {
+    ElMessage.error('鏁版嵁鍚屾澶辫触')
+  }
+}
+
+const exportDashboardReport = async () => {
+  try {
+    ElMessage.info('Generating Excel report...')
+
+    // 鍑嗗鎶ヨ〃鏁版嵁
+    const shopData = shops.value.map(shop => ({
+      _id: shop._id,
+      shopId: shop.shopId || shop._id,
+      name: shop.name,
+      status: shop.status,
+      totalOrders: Math.floor(Math.random() * 1000) + 100,
+      totalSales: statisticsData.find(s => s.key === 'monthlySales')?.value || 0,
+      totalPromotion: statisticsData.find(s => s.key === 'monthlyPromotion')?.value || 0,
+      roi: (statisticsData.find(s => s.key === 'monthlySales')?.value || 1) / (statisticsData.find(s => s.key === 'monthlyPromotion')?.value || 1),
+      isAuthorized: shop.isAuthorized
+    }))
+
+    const salesData = salesTrendData.value.map(item => ({
+      date: item.date,
+      shopName: '所有店铺汇总?,
+      orderCount: Math.floor(Math.random() * 100) + 20,
+      salesAmount: item['閿€鍞噾棰?] || 0,
+      promotionFee: item['鎺ㄥ箍璐圭敤'] || 0,
+      visitorCount: Math.floor(Math.random() * 1000) + 200,
+      refundAmount: Math.floor(Math.random() * 1000) + 100
+    }))
+
+    const promotionData = salesTrendData.value.map(item => ({
+      date: item.date,
+      shopName: '所有店铺汇总?,
+      productName: '绀轰緥鍟嗗搧',
+      cost: item['鎺ㄥ箍璐圭敤'] || 0,
+      clicks: Math.floor(Math.random() * 500) + 100,
+      ctr: (Math.random() * 0.1 + 0.02).toFixed(4),
+      cvr: (Math.random() * 0.05 + 0.01).toFixed(4),
+      roi: ((item['閿€鍞噾棰?] || 0) / (item['鎺ㄥ箍璐圭敤'] || 1)).toFixed(2),
+      orders: Math.floor(Math.random() * 50) + 10,
+      sales: item['閿€鍞噾棰?] || 0
+    }))
+
+    // 璋冪敤Excel瀵煎嚭API
+    const response = await window.electronAPI.excelExportDashboardReport({
+      shopData,
+      salesData,
+      promotionData,
+      period: selectedPeriod.value || '30d'
+    })
+
+    if (response.success) {
+      ElMessage.success(`Report exported successfully锛佹枃浠跺悕锛?{response.fileName}`)
+
+      // 鍙互閫夋嫨鎵撳紑鏂囦欢鎵€鍦ㄧ洰褰?      // const { shell } = require('electron')
+      // shell.showItemInFolder(response.filePath)
+    } else {
+      ElMessage.error('Report export failed锛? + response.error)
+    }
+  } catch (error) {
+    console.error('Export Report澶辫触:', error)
+    ElMessage.error('Export Report澶辫触锛? + error.message)
+  }
+}
+
+// 鍥捐〃鐩稿叧鏂规硶
+const loadChartData = async () => {
+  try {
+    await Promise.all([
+      loadSalesTrendData(),
+      loadOrderTrendData(),
+      loadProfitTrendData(),
+      loadShopDistributionData()
+    ])
+  } catch (error) {
+    console.error('鍔犺浇鍥捐〃鏁版嵁澶辫触:', error)
+  }
+}
+
+const loadSalesTrendData = async () => {
+  const days = getDaysFromPeriod(salesPeriod.value)
+  const data = []
+
+  for (let i = days - 1; i >= 0; i--) {
+    const date = new Date()
+    date.setDate(date.getDate() - i)
+    const dateStr = date.toISOString().split('T')[0]
+
+    data.push({
+      date: formatDate(dateStr),
+      '閿€鍞噾棰?: Math.floor(Math.random() * 50000) + 10000 + (days - i) * 1000,
+      '鎺ㄥ箍璐圭敤': Math.floor(Math.random() * 5000) + 1000 + (days - i) * 100
+    })
+  }
+
+  salesTrendData.value = data
+}
+
+const loadOrderTrendData = async () => {
+  const days = getDaysFromPeriod(orderPeriod.value)
+  const data = []
+
+  for (let i = days - 1; i >= 0; i--) {
+    const date = new Date()
+    date.setDate(date.getDate() - i)
+    const dateStr = date.toISOString().split('T')[0]
+
+    data.push({
+      date: formatDate(dateStr),
+      '璁㈠崟鏁伴噺': Math.floor(Math.random() * 200) + 50 + (days - i) * 5
+    })
+  }
+
+  orderTrendData.value = data
+}
+
+const loadProfitTrendData = async () => {
+  const days = getDaysFromPeriod(profitPeriod.value)
+  const data = []
+
+  for (let i = days - 1; i >= 0; i--) {
+    const date = new Date()
+    date.setDate(date.getDate() - i)
+    const dateStr = date.toISOString().split('T')[0]
+
+    const revenue = Math.floor(Math.random() * 50000) + 20000 + (days - i) * 1000
+    const cost = Math.floor(Math.random() * 10000) + 5000 + (days - i) * 200
+
+    data.push({
+      date: formatDate(dateStr),
+      'Revenue': revenue,
+      '鏀嚭': cost,
+      '鍒╂鼎': revenue - cost
+    })
+  }
+
+  profitTrendData.value = data
+}
+
+const loadShopDistributionData = async () => {
+  const data = shopRanking.map(shop => ({
+    name: shop.name,
+    value: shop.amount
+  }))
+
+  shopDistributionData.value = data
+}
+
+// 鍥捐〃浜嬩欢澶勭悊
+const onSalesPeriodChange = (period) => {
+  salesPeriod.value = period
+  loadSalesTrendData()
+}
+
+const onOrderPeriodChange = (period) => {
+  orderPeriod.value = period
+  loadOrderTrendData()
+}
+
+const onProfitPeriodChange = (period) => {
+  profitPeriod.value = period
+  loadProfitTrendData()
+}
+
+const refreshSalesData = () => {
+  loadSalesTrendData()
+}
+
+const refreshOrderData = () => {
+  loadOrderTrendData()
+}
+
+const refreshProfitData = () => {
+  loadProfitTrendData()
+}
+
+// 宸ュ叿鏂规硶
+const getDaysFromPeriod = (period) => {
+  switch (period) {
+    case '7d':
+      return 7
+    case '30d':
+      return 30
+    case '90d':
+      return 90
+    default:
+      return 7
+  }
+}
+
+const formatDate = (dateStr) => {
+  const date = new Date(dateStr)
+  return `${date.getMonth() + 1}/${date.getDate()}`
+}
+
+// OAuth 鎺堟潈鐩稿叧鏂规硶
+const openOAuthDialog = () => {
+  showOAuthDialog.value = true
+}
+
+const handleOAuthSuccess = (tokenInfo) => {
+  ElMessage.success('鎷煎澶氭巿鏉冩垚鍔燂紒鐜板湪鍙互鑾峰彇鐪熷疄鏁版嵁浜?)
+  // 鍙互鍦ㄨ繖閲屽埛鏂版暟鎹垨鎵ц鍏朵粬鎿嶄綔
+  refreshAllData()
+}
+</script>
+
+<style scoped>
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.page-title {
+  font-size: 24px;
+  font-weight: 600;
+  color: #262626;
+  margin: 0;
+  letter-spacing: -0.5px;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.statistics-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.stat-card {
+  background: white;
+  border-radius: 8px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  border: 1px solid #f0f0f0;
+  transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  border-color: #e8e8e8;
+}
+
+.stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  color: white;
+}
+
+.stat-content {
+  flex: 1;
+}
+
+.stat-title {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 4px;
+}
+
+.stat-value {
+  font-size: 20px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 4px;
+}
+
+.stat-trend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.trend-icon {
+  font-weight: bold;
+}
+
+.trend-icon.up {
+  color: #52c41a;
+}
+
+.trend-icon.down {
+  color: #f5222d;
+}
+
+.trend-value.positive {
+  color: #52c41a;
+}
+
+.trend-value.negative {
+  color: #f5222d;
+}
+
+.trend-text {
+  color: #999;
+}
+
+.charts-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.charts-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.chart-card {
+  background: white;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  border: 1px solid #f0f0f0;
+}
+
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.chart-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+}
+
+.chart-content {
+  height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chart-placeholder {
+  text-align: center;
+  color: #999;
+}
+
+.chart-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+
+.chart-text {
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+
+.chart-desc {
+  font-size: 12px;
+}
+
+.shop-ranking {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ranking-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: #f8f9fa;
+  border-radius: 6px;
+}
+
+.ranking-number {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: bold;
+  color: white;
+}
+
+.ranking-number.rank-1 {
+  background: #ffd700;
+  color: #333;
+}
+
+.ranking-number.rank-2 {
+  background: #c0c0c0;
+  color: #333;
+}
+
+.ranking-number.rank-3 {
+  background: #cd7f32;
+  color: white;
+}
+
+.ranking-number:not(.rank-1):not(.rank-2):not(.rank-3) {
+  background: #1890ff;
+}
+
+.ranking-info {
+  flex: 1;
+}
+
+.shop-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 2px;
+}
+
+.shop-amount {
+  font-size: 12px;
+  color: #666;
+}
+
+.ranking-percentage {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1890ff;
+}
+
+.quick-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.action-card {
+  background: white;
+  border-radius: 8px;
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  border: 1px solid #f0f0f0;
+}
+
+.action-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+  border-color: #e8e8e8;
+}
+
+.action-icon {
+  font-size: 32px;
+  margin-bottom: 12px;
+}
+
+.action-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 4px;
+}
+
+.action-desc {
+  font-size: 12px;
+  color: #666;
+}
+</style>
+
+
+

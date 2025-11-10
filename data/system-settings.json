@@ -1,0 +1,59 @@
+{
+	"basic": {
+		"appName": "拼多多工具箱",
+		"language": "zh-CN",
+		"theme": "light",
+		"autoStart": false,
+		"minimizeToTray": true,
+		"closeToTray": false,
+		"notifications": true
+	},
+	"sync": {
+		"autoSync": false,
+		"syncInterval": 5,
+		"syncOnStartup": false,
+		"realTimeSync": false,
+		"maxRetries": 3,
+		"timeout": 30000
+	},
+	"backup": {
+		"autoBackup": false,
+		"backupInterval": "daily",
+		"maxBackups": 10,
+		"includeConfig": true,
+		"compressBackups": true,
+		"backupPath": ""
+	},
+	"ui": {
+		"fontSize": "medium",
+		"compactMode": false,
+		"showShopsCount": true,
+		"showStatsCards": true,
+		"defaultPage": "dashboard",
+		"sidebarCollapsed": false,
+		"animationsEnabled": true
+	},
+	"data": {
+		"autoCleanup": false,
+		"dataRetentionDays": 90,
+		"maxLogEntries": 10000,
+		"compressOldData": false,
+		"exportFormat": "xlsx"
+	},
+	"security": {
+		"sessionTimeout": 24,
+		"requireAuth": false,
+		"encryptBackups": false,
+		"autoLock": false,
+		"passwordProtection": false
+	},
+	"advanced": {
+		"debugMode": false,
+		"logLevel": "info",
+		"maxConcurrentOperations": 5,
+		"enableTelemetry": false,
+		"apiTimeout": 10000,
+		"cacheEnabled": true,
+		"cacheSize": 100
+	}
+}
